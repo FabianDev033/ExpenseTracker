@@ -1,5 +1,9 @@
 import React, { useState } from "react";
 import {
+    ActivityIndicator,
+    Image,
+    Pressable,
+    ScrollView,
     Text,
     TextInput,
     View,
@@ -12,6 +16,8 @@ import {
 
 import AppButton from "../components/AppButton";
 import { useExpense } from "../features/expenses/ExpenseProvider";
+import { useReceiptPicker } from "../hooks/useReceiptPicker";
+import { formatFileSize } from "../services/receiptImage";
 
 const NewExpenseModal = () => {
     const [name, setName] = useState("");
@@ -19,9 +25,19 @@ const NewExpenseModal = () => {
     const [category, setCategory] = useState("");
     const [error, setError] = useState<string | null>(null);
     const { addExpense } = useExpense();
+    const {
+        receipt,
+        isProcessing,
+        pickerError,
+        takePhoto,
+        pickFromGallery,
+        clearReceipt,
+    } = useReceiptPicker();
     const navigation = useNavigation<NavigationProp<ParamListBase>>();
 
     const handleSave = () => {
+        if (isProcessing) return;
+
         const trimmedName = name.trim();
         const trimmedCategory = category.trim();
         const parsedAmount = Number(amount.trim().replace(",", "."));
@@ -46,15 +62,21 @@ const NewExpenseModal = () => {
         setName("");
         setAmount("");
         setCategory("");
+        clearReceipt();
         setError(null);
         navigation.goBack();
     };
 
     return (
-        <View className="flex-1 gap-4 bg-white p-6">
+        <ScrollView
+            className="flex-1 bg-white"
+            contentContainerClassName="gap-4 p-6 pb-10"
+            keyboardShouldPersistTaps="handled"
+        >
             <Text className="text-xl font-bold text-primary">
                 Nuevo gasto
             </Text>
+
             <View className="gap-2">
                 <Text className="text-base font-medium text-gray-800">
                     Nombre del gasto
@@ -69,6 +91,7 @@ const NewExpenseModal = () => {
                     className="rounded-xl border border-gray-300 p-3"
                 />
             </View>
+
             <View className="gap-2">
                 <Text className="text-base font-medium text-gray-800">
                     Monto
@@ -84,6 +107,7 @@ const NewExpenseModal = () => {
                     className="rounded-xl border border-gray-300 p-3"
                 />
             </View>
+
             <View className="gap-2">
                 <Text className="text-base font-medium text-gray-800">
                     Categoría
@@ -98,13 +122,96 @@ const NewExpenseModal = () => {
                     className="rounded-xl border border-gray-300 p-3"
                 />
             </View>
+
+            <View className="gap-2">
+                <Text className="text-base font-medium text-gray-800">
+                    Comprobante (opcional)
+                </Text>
+
+                {isProcessing ? (
+                    <View className="items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-50 p-6">
+                        <ActivityIndicator size="small" />
+                        <Text className="text-sm text-gray-600">
+                            Optimizando comprobante…
+                        </Text>
+                    </View>
+                ) : receipt ? (
+                    <View className="gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-3">
+                        <Image
+                            source={{ uri: receipt.uri }}
+                            className="h-48 w-full rounded-xl bg-gray-200"
+                            resizeMode="cover"
+                        />
+                        <Text className="text-xs text-gray-500">
+                            {receipt.width}×{receipt.height} px · Original:{' '}
+                            {formatFileSize(receipt.originalSizeBytes)} → Optimizada:{' '}
+                            {formatFileSize(receipt.optimizedSizeBytes)}
+                        </Text>
+                        <View className="flex-row gap-2">
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={() => {
+                                    void takePhoto();
+                                }}
+                                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-gray-300 bg-white px-3 py-2 active:opacity-80"
+                            >
+                                <Text className="text-sm font-medium text-gray-800">
+                                    Volver a tomar
+                                </Text>
+                            </Pressable>
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={clearReceipt}
+                                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-red-200 bg-white px-3 py-2 active:opacity-80"
+                            >
+                                <Text className="text-sm font-medium text-red-600">
+                                    Quitar foto
+                                </Text>
+                            </Pressable>
+                        </View>
+                    </View>
+                ) : (
+                    <View className="gap-2">
+                        <Pressable
+                            accessibilityRole="button"
+                            onPress={() => {
+                                void takePhoto();
+                            }}
+                            className="min-h-12 items-center justify-center rounded-xl border border-primary bg-indigo-50 px-4 py-3 active:opacity-80"
+                        >
+                            <Text className="text-base font-medium text-primary">
+                                📷 Fotografiar comprobante
+                            </Text>
+                        </Pressable>
+                        <Pressable
+                            accessibilityRole="button"
+                            onPress={() => {
+                                void pickFromGallery();
+                            }}
+                            className="min-h-12 items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-3 active:opacity-80"
+                        >
+                            <Text className="text-base font-medium text-gray-700">
+                                Elegir de la galería
+                            </Text>
+                        </Pressable>
+                    </View>
+                )}
+
+                {pickerError ? (
+                    <Text accessibilityRole="alert" className="text-sm text-red-600">
+                        {pickerError}
+                    </Text>
+                ) : null}
+            </View>
+
             {error ? (
                 <Text accessibilityRole="alert" className="text-sm text-red-600">
                     {error}
                 </Text>
             ) : null}
+
             <AppButton title="Guardar" onPress={handleSave} />
-        </View>
+        </ScrollView>
     );
 };
 
