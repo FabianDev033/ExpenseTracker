@@ -1,4 +1,6 @@
 allowBuilds:
+  '@firebase/util': true
+  protobufjs: true
   unrs-resolver: false
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.30'
