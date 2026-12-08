@@ -17,6 +17,7 @@ import {
 
 import AppButton from "../components/AppButton";
 import { useExpense } from "../features/expenses/ExpenseProvider";
+import { useSettings } from "../features/settings/SettingsProvider";
 import { useReceiptPicker } from "../hooks/useReceiptPicker";
 import { uploadReceipt } from "../services/cloudinary";
 import { formatFileSize } from "../services/receiptImage";
@@ -28,6 +29,8 @@ const NewExpenseModal = () => {
     const [error, setError] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const { addExpense } = useExpense();
+    const { settings } = useSettings();
+    const isDark = settings.darkModeEnabled;
     const {
         receipt,
         isProcessing,
@@ -35,6 +38,7 @@ const NewExpenseModal = () => {
         takePhoto,
         pickFromGallery,
         clearReceipt,
+        clearError,
     } = useReceiptPicker();
     const navigation = useNavigation<NavigationProp<ParamListBase>>();
 
@@ -57,7 +61,11 @@ const NewExpenseModal = () => {
         setCategory("");
         clearReceipt();
         setError(null);
-        navigation.goBack();
+        if (navigation.canGoBack()) {
+            navigation.goBack();
+        } else {
+            navigation.navigate("MainTabs");
+        }
     };
 
     const handleSave = async () => {
@@ -79,6 +87,7 @@ const NewExpenseModal = () => {
 
         // Sin comprobante: se guarda de inmediato (Optimistic UI de Firestore).
         if (!receipt) {
+            clearError();
             saveExpenseAndClose(trimmedName, parsedAmount, trimmedCategory, null);
             return;
         }
@@ -94,7 +103,6 @@ const NewExpenseModal = () => {
             });
             saveExpenseAndClose(trimmedName, parsedAmount, trimmedCategory, secureUrl);
         } catch (uploadError) {
-            console.error("Error al subir el comprobante a Cloudinary:", uploadError);
             const message =
                 uploadError instanceof Error
                     ? uploadError.message
@@ -133,16 +141,24 @@ const NewExpenseModal = () => {
 
     return (
         <ScrollView
-            className="flex-1 bg-white"
+            className={`flex-1 ${isDark ? "bg-slate-900" : "bg-white"}`}
             contentContainerClassName="gap-4 p-6 pb-10"
             keyboardShouldPersistTaps="handled"
         >
-            <Text className="text-xl font-bold text-primary">
+            <Text
+                className={`text-xl font-bold ${
+                    isDark ? "text-indigo-400" : "text-primary"
+                }`}
+            >
                 Nuevo gasto
             </Text>
 
             <View className="gap-2">
-                <Text className="text-base font-medium text-gray-800">
+                <Text
+                    className={`text-base font-medium ${
+                        isDark ? "text-slate-200" : "text-gray-800"
+                    }`}
+                >
                     Nombre del gasto
                 </Text>
                 <TextInput
@@ -151,14 +167,24 @@ const NewExpenseModal = () => {
                     onChangeText={(value) => {
                         setName(value);
                         setError(null);
+                        clearError();
                     }}
                     placeholder="Ej. Supermercado"
-                    className="rounded-xl border border-gray-300 p-3"
+                    placeholderTextColor={isDark ? "#94A3B8" : "#9CA3AF"}
+                    className={`rounded-xl border p-3 ${
+                        isDark
+                            ? "border-slate-700 bg-slate-800 text-slate-100"
+                            : "border-gray-300 bg-white text-gray-900"
+                    }`}
                 />
             </View>
 
             <View className="gap-2">
-                <Text className="text-base font-medium text-gray-800">
+                <Text
+                    className={`text-base font-medium ${
+                        isDark ? "text-slate-200" : "text-gray-800"
+                    }`}
+                >
                     Monto
                 </Text>
                 <TextInput
@@ -169,13 +195,22 @@ const NewExpenseModal = () => {
                         setError(null);
                     }}
                     placeholder="Ej. 25000"
+                    placeholderTextColor={isDark ? "#94A3B8" : "#9CA3AF"}
                     keyboardType="numeric"
-                    className="rounded-xl border border-gray-300 p-3"
+                    className={`rounded-xl border p-3 ${
+                        isDark
+                            ? "border-slate-700 bg-slate-800 text-slate-100"
+                            : "border-gray-300 bg-white text-gray-900"
+                    }`}
                 />
             </View>
 
             <View className="gap-2">
-                <Text className="text-base font-medium text-gray-800">
+                <Text
+                    className={`text-base font-medium ${
+                        isDark ? "text-slate-200" : "text-gray-800"
+                    }`}
+                >
                     Categoría
                 </Text>
                 <TextInput
@@ -186,12 +221,21 @@ const NewExpenseModal = () => {
                         setError(null);
                     }}
                     placeholder="Ej. Alimentación"
-                    className="rounded-xl border border-gray-300 p-3"
+                    placeholderTextColor={isDark ? "#94A3B8" : "#9CA3AF"}
+                    className={`rounded-xl border p-3 ${
+                        isDark
+                            ? "border-slate-700 bg-slate-800 text-slate-100"
+                            : "border-gray-300 bg-white text-gray-900"
+                    }`}
                 />
             </View>
 
             <View className="gap-2">
-                <Text className="text-base font-medium text-gray-800">
+                <Text
+                    className={`text-base font-medium ${
+                        isDark ? "text-slate-200" : "text-gray-800"
+                    }`}
+                >
                     Comprobante (opcional)
                 </Text>
 
@@ -269,9 +313,19 @@ const NewExpenseModal = () => {
                 )}
 
                 {pickerError ? (
-                    <Text accessibilityRole="alert" className="text-sm text-red-600">
-                        {pickerError}
-                    </Text>
+                    <View className="flex-row items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5">
+                        <Text accessibilityRole="alert" className="flex-1 text-sm text-red-700">
+                            {pickerError}
+                        </Text>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Cerrar mensaje de error"
+                            onPress={clearError}
+                            className="rounded-lg px-2 py-1 active:opacity-70"
+                        >
+                            <Text className="text-xs font-bold text-red-700">Cerrar</Text>
+                        </Pressable>
+                    </View>
                 ) : null}
             </View>
 

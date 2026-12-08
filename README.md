@@ -55,3 +55,29 @@ Versión web desarrollada con React + Vite en [`expense-tracker-pwa/`](./expense
 | **Modo offline** | El bundle JS corre local en el dispositivo de forma nativa. | Service Worker (`vite-plugin-pwa` + Workbox) pre-cachea HTML, CSS, JS, fuentes e íconos. |
 | **Deep linking y URL** | Navegación por nombres de ruta y parámetros en memoria (`route.params`). | La URL es la fuente de verdad (`/expenses/:id` con `useParams()`), recargable con rewrites SPA. |
 | **Experiencia en iOS/Android** | Comportamiento nativo uniforme en ambas plataformas. | En Android soporta `beforeinstallprompt`; en iOS requiere instalación manual desde Safari (*Agregar a inicio*). |
+
+---
+
+## Sprint 3: Persistencia local y Offline-First con Cloud Firestore
+
+- **Arquitectura por capas:**
+  - **Capa 1 (Preferencias locales):** `SettingsProvider` persiste `notificationsEnabled` y `darkModeEnabled` en `AsyncStorage` (React Native, con hidratación protegida por `isLoaded` y `canPersist`) y en `localStorage` (PWA, lectura inicial síncrona con `try/catch`). Ambas versiones aplican visualmente el **Modo oscuro** y lo conservan al reiniciar.
+  - **Capa 2 (Gastos en la nube):** `ExpensesProvider` + `expenseRepository` conectan ambas apps al **mismo proyecto de Firebase** (`expenses` en Cloud Firestore) con `onSnapshot()` en tiempo real, `addDoc()` con `serverTimestamp()`, `deleteDoc()` y **Optimistic UI**.
+- **Diferencia offline:** la PWA usa `persistentLocalCache({})` sobre **IndexedDB** (los gastos offline sobreviven al cierre), mientras que React Native en Expo Go usa caché en memoria.
+
+---
+
+## Sprint 4: Cámara, Cloudinary y Sensor de Movimiento (React Native)
+
+Documentación completa, pruebas y tabla de bugs resueltos en **[DISPOSITIVOS.md](./DISPOSITIVOS.md)**.
+
+- **Cámara y permisos (`src/hooks/useReceiptPicker.ts` + `src/services/receiptImage.ts`):**
+  - Captura delegada al sistema con `expo-image-picker` (cámara y galería), permiso **just-in-time**, **Pre-Permission Dialog** propio y **degradación elegante** (galería, guardar sin foto y `Linking.openSettings()` si `canAskAgain === false`).
+  - Optimización local con `expo-image-manipulator` (máximo `1200 px` de ancho sin agrandar imágenes chicas, JPEG `0.6`) mostrando peso original vs optimizado.
+- **Almacenamiento en la nube (`src/services/cloudinary.ts`):**
+  - Subida con Upload Preset `unsigned` (sin `API Key` ni `API Secret` en el repo) vía `XMLHttpRequest` + `FormData` (resolviendo `Unsupported FormDataPart implementation` en Expo SDK 58 / RN 0.88).
+  - En Firestore se guarda solo `receiptUrl` (`string | null`), y se usan transformaciones por URL de Cloudinary: `w_200,q_auto` en el listado y `w_800,q_auto` + modal pantalla completa en el detalle.
+  - Manejo de error offline al guardar con foto (ofrece **Reintentar**, **Guardar sin foto** o **Cancelar**).
+- **Sensor elegido (`src/hooks/useMotionToNewExpense.ts`):**
+  - **Sensor de movimiento / Posición del teléfono** (`Accelerometer` de `expo-sensors`) encapsulado en custom hook.
+  - Al detectar que el gesto de agitar (*shake*) se pisa con el Developer Menu de Expo Go, se configuró para abrir **Nuevo gasto** al **inclinar el teléfono de costado (posición horizontal)** (`|x| >= 0.78` sostenido `350 ms`, con histéresis y *cooldown*), con degradación elegante si no hay acelerómetro.

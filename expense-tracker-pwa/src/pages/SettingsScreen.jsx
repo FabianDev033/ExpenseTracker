@@ -14,7 +14,11 @@ export default function SettingsScreen() {
         <div className="settings-row">
           <div className="settings-info">
             <label htmlFor="setting-notifications">Notificaciones</label>
-            <p className="muted">Recordar esta preferencia en el dispositivo.</p>
+            <p className="muted">
+              {settings.notificationsEnabled
+                ? 'Activadas · preferencia guardada en este dispositivo.'
+                : 'Desactivadas · activalas para recordar esta preferencia.'}
+            </p>
           </div>
           <input
             id="setting-notifications"
@@ -29,7 +33,11 @@ export default function SettingsScreen() {
         <div className="settings-row">
           <div className="settings-info">
             <label htmlFor="setting-dark-mode">Modo oscuro</label>
-            <p className="muted">Recordar esta preferencia en el dispositivo.</p>
+            <p className="muted">
+              {settings.darkModeEnabled
+                ? 'Tema oscuro activado en la PWA.'
+                : 'Tema claro activado en la PWA.'}
+            </p>
           </div>
           <input
             id="setting-dark-mode"
@@ -43,8 +51,8 @@ export default function SettingsScreen() {
       </div>
 
       <p className="muted settings-note">
-        Estas opciones guardan tu preferencia localmente. Su efecto en la app se puede conectar más
-        adelante.
+        Tus preferencias se guardan automáticamente en el almacenamiento local del navegador y se
+        mantienen al recargar o volver a abrir la app.
       </p>
     </section>
   );

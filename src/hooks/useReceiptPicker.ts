@@ -48,8 +48,7 @@ export function useReceiptPicker() {
         fileName: asset.fileName,
       });
       setReceipt(optimized);
-    } catch (error) {
-      console.error('No se pudo optimizar el comprobante:', error);
+    } catch {
       setPickerError('No pudimos procesar la imagen seleccionada. Intentá nuevamente.');
     } finally {
       setIsProcessing(false);
@@ -69,8 +68,7 @@ export function useReceiptPicker() {
       }
 
       await processAsset(result.assets[0]);
-    } catch (error) {
-      console.error('No se pudo abrir la galería:', error);
+    } catch {
       setPickerError('No pudimos abrir la galería. Podés guardar el gasto sin comprobante.');
     }
   }, [processAsset]);
@@ -147,13 +145,22 @@ export function useReceiptPicker() {
 
       await processAsset(result.assets[0]);
     } catch (error) {
-      console.error('No se pudo abrir la cámara:', error);
-      setPickerError('No pudimos abrir la cámara. Probá elegir una foto de la galería.');
+      const detail = error instanceof Error ? error.message : '';
+      const noCameraApp = detail.includes('Failed to resolve activity');
+      setPickerError(
+        noCameraApp
+          ? 'Este dispositivo no tiene una cámara disponible. Probá elegir una foto de la galería.'
+          : 'No pudimos abrir la cámara. Probá elegir una foto de la galería.',
+      );
     }
   }, [processAsset, showDeniedFallback]);
 
   const clearReceipt = useCallback(() => {
     setReceipt(null);
+    setPickerError(null);
+  }, []);
+
+  const clearError = useCallback(() => {
     setPickerError(null);
   }, []);
 
@@ -164,5 +171,6 @@ export function useReceiptPicker() {
     takePhoto,
     pickFromGallery,
     clearReceipt,
+    clearError,
   };
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import { palette } from "../theme/navigationTheme";
+import { useSettings } from "../features/settings/SettingsProvider";
 import HomeIcon from "../assets/icons/Home";
 import ReceiptIcon from "../assets/icons/Recipt";
 import GearIcon from "../assets/icons/Gear";
@@ -11,12 +12,15 @@ import { HomeScreen, ExpenseScreen, SettingsScreen } from "../screens";
 const Tab = createBottomTabNavigator();
 
 export default function TabNavigator() {
+  const { settings } = useSettings();
+  const isDark = settings.darkModeEnabled;
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: true,
-        tabBarActiveTintColor: palette.primary,
-        tabBarInactiveTintColor: palette.black,
+        tabBarActiveTintColor: isDark ? palette.primaryDark : palette.primary,
+        tabBarInactiveTintColor: isDark ? "#94A3B8" : palette.black,
         tabBarLabelStyle: {
           fontFamily: "Lato",
           fontSize: 14,

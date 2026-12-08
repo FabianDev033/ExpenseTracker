@@ -11,11 +11,12 @@ import {
 } from 'react-native';
 
 import { useExpense } from '../features/expenses/ExpenseProvider';
+import { useSettings } from '../features/settings/SettingsProvider';
 import { getReceiptThumbnail } from '../services/cloudinary';
 
 type ExpenseDetailScreenProps = {
   route: { params?: { expenseId?: string } };
-  navigation: { goBack: () => void };
+  navigation: { goBack: () => void; canGoBack?: () => boolean };
 };
 
 export default function ExpenseDetailScreen({
@@ -23,9 +24,17 @@ export default function ExpenseDetailScreen({
   navigation,
 }: ExpenseDetailScreenProps) {
   const { expenses, deleteExpense } = useExpense();
+  const { settings } = useSettings();
+  const isDark = settings.darkModeEnabled;
   const [isDeleting, setIsDeleting] = useState(false);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const expense = expenses.find((item) => item.id === route.params?.expenseId);
+
+  const safeGoBack = () => {
+    if (!navigation.canGoBack || navigation.canGoBack()) {
+      navigation.goBack();
+    }
+  };
 
   const confirmDelete = () => {
     if (!expense || isDeleting) return;
@@ -43,7 +52,7 @@ export default function ExpenseDetailScreen({
               setIsDeleting(true);
               try {
                 await deleteExpense(expense.id);
-                navigation.goBack();
+                safeGoBack();
               } catch {
                 setIsDeleting(false);
                 Alert.alert('No se pudo eliminar', 'Revisá tu conexión e intentá nuevamente.');
@@ -67,7 +76,7 @@ export default function ExpenseDetailScreen({
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={navigation.goBack}
+          onPress={safeGoBack}
           className="min-h-12 items-center justify-center rounded-xl bg-primary px-5 py-3"
         >
           <Text className="font-lato-bold text-base text-white">Volver a gastos</Text>
@@ -88,22 +97,42 @@ export default function ExpenseDetailScreen({
 
   return (
     <ScrollView
-      className="flex-1 bg-gray-50"
+      className={`flex-1 ${isDark ? 'bg-slate-900' : 'bg-gray-50'}`}
       contentContainerClassName="px-5 pt-6 pb-10"
     >
-      <View className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <Text className="mb-2 font-lato text-sm text-slate-500">Descripción</Text>
-        <Text className="mb-5 font-lato-bold text-2xl text-slate-900">{expense.name}</Text>
+      <View
+        className={`rounded-2xl border p-5 shadow-sm ${
+          isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-100 bg-white'
+        }`}
+      >
+        <Text className={`mb-2 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          Descripción
+        </Text>
+        <Text className={`mb-5 font-lato-bold text-2xl ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+          {expense.name}
+        </Text>
 
-        <Text className="mb-2 font-lato text-sm text-slate-500">Categoría</Text>
-        <Text className="mb-5 font-lato-bold text-base text-slate-900">{expense.category}</Text>
+        <Text className={`mb-2 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          Categoría
+        </Text>
+        <Text className={`mb-5 font-lato-bold text-base ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+          {expense.category}
+        </Text>
 
-        <Text className="mb-2 font-lato text-sm text-slate-500">Importe</Text>
-        <Text className="font-lato-bold text-2xl text-rose-600">{formattedAmount}</Text>
+        <Text className={`mb-2 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          Importe
+        </Text>
+        <Text className="font-lato-bold text-2xl text-rose-500">{formattedAmount}</Text>
       </View>
 
-      <View className="mt-5 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <Text className="mb-3 font-lato text-sm text-slate-500">Comprobante</Text>
+      <View
+        className={`mt-5 rounded-2xl border p-5 shadow-sm ${
+          isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-100 bg-white'
+        }`}
+      >
+        <Text className={`mb-3 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          Comprobante
+        </Text>
         {detailReceiptUrl ? (
           <Pressable
             accessibilityRole="button"

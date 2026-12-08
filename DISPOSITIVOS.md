@@ -24,6 +24,7 @@ El acceso a la cámara está encapsulado en el custom hook `src/hooks/useReceipt
    - Si la persona cancela la cámara (`result.canceled === true`), no se trata como error y el formulario sigue utilizable.
    - Si rechaza el permiso (`status !== 'granted'`), la app no se rompe: ofrece **elegir una foto de la galería** o guardar el gasto sin comprobante.
    - Si el sistema ya no permite volver a preguntar (`canAskAgain === false`), se ofrece un botón directo a **`Linking.openSettings()`** para habilitar el permiso manualmente en los ajustes del teléfono.
+   - Si ocurre un error al conectar la cámara, se muestra un aviso descartable (botón **Cerrar**) que además se limpia automáticamente al continuar cargando el gasto.
 
 > **Capturas de permisos y degradación elegante (completar con capturas del dispositivo real):**
 > - Pre-Permission Dialog: `<!-- Insertar captura aquí -->`
@@ -63,16 +64,18 @@ Por ese motivo:
 
 ## 2. Sensor: Movimiento / Posición del teléfono
 
-### Sensor elegido y caso de uso en ExpenseTracker
-Elegimos el **Sensor de movimiento / Posición del teléfono (acelerómetro)** para implementar un atajo físico: **agitar el teléfono** desde la pantalla de Inicio abre automáticamente el modal **Nuevo gasto** (`NuevoGasto`), pensado para registrar un ticket rápido apenas terminás de pagar sin tener que buscar el botón.
+### Sensor elegido, hallazgo en Expo Go y caso de uso
+Elegimos el **Sensor de movimiento / Posición del teléfono (acelerómetro)** para abrir rápidamente el modal **Nuevo gasto** desde la pantalla de Inicio sin tener que tocar el botón.
+
+- **Hallazgo real en dispositivo con Expo Go:** en una primera versión implementamos el gesto de **agitar (*shake*)**, pero al probarlo en un teléfono real comprobamos que **Expo Go reserva el gesto de agitar para abrir su propio menú de desarrollador** (el menú con el engranaje de configuración y recarga), pisando la interacción de nuestra app.
+- **Solución adoptada:** aprovechando el mismo acelerómetro (`Accelerometer`), cambiamos el disparador a **inclinación lateral / posición horizontal del teléfono** (`|x| >= 0.78` sostenido `350 ms`, exigiendo volver cerca de vertical `|x| <= 0.45` — *histéresis* — antes de poder disparar nuevamente). Así conservamos un atajo físico natural y confiable que **nunca interfiere con Expo Go**.
 
 ### Librería / API utilizada y encapsulamiento
-Utilizamos **`Accelerometer`** del paquete oficial **`expo-sensors`**, porque forma parte del Expo SDK y funciona directamente en **Expo Go** sin necesidad de compilar módulos nativos personalizados.
+Utilizamos **`Accelerometer`** del paquete oficial **`expo-sensors`**, incluido en el Expo SDK y compatible directamente con **Expo Go**.
 
-Toda la lógica está encapsulada en el custom hook **`src/hooks/useShakeToNewExpense.ts`**:
+Toda la lógica está encapsulada en el custom hook **`src/hooks/useMotionToNewExpense.ts`**:
 - Verifica disponibilidad del hardware con `Accelerometer.isAvailableAsync()`.
-- Lee las aceleraciones en los ejes `x`, `y`, `z` cada `100 ms` (`setUpdateInterval(100)`) y calcula la magnitud total $\sqrt{x^2 + y^2 + z^2}$ (en reposo $\approx 1.0g$).
-- Cuando la magnitud supera el umbral (`1.85g`) respetando un *cooldown* de `1800 ms` para evitar aperturas duplicadas, dispara el callback `onShake()`.
+- Lee el eje lateral `x` cada `100 ms` (`setUpdateInterval(100)`), aplica ventana de confirmación de `350 ms`, *histéresis* (`|x| <= 0.45`) y *cooldown* de `1800 ms` para evitar disparos accidentales o duplicados.
 - Se activa únicamente cuando `HomeScreen` está enfocada (`useIsFocused()`) y remueve el listener (`subscription.remove()`) en el *cleanup* de `useEffect` para cuidar la batería.
 
 ### Permisos
@@ -82,7 +85,7 @@ En React Native con `expo-sensors` (`Accelerometer`), la lectura básica del ace
 
 | Dispositivo / Entorno | Resultado | Observaciones |
 | --- | --- | --- |
-| Android físico (Expo Go) | ✔ Funciona *(verificar)* | Detecta el sacudón y abre `NuevoGasto`. |
+| Android físico (Expo Go) | ✔ Funciona *(verificar)* | Inclinar el teléfono de costado abre `NuevoGasto` sin disparar el Developer Menu de Expo Go. |
 | iOS físico (Expo Go) | ✔ / ⚠ *(verificar si probaron)* | Completar con el resultado real. |
 | Emulador / Dispositivo sin acelerómetro | ✖ No disponible (controlado) | `isAvailableAsync()` devuelve `false` y se muestra el mensaje de degradación elegante. |
 
@@ -91,8 +94,20 @@ Si `Accelerometer.isAvailableAsync()` devuelve `false` (o falla al inicializarse
 
 ### Comparación con la otra plataforma (PWA)
 El mismo caso de uso **sí podría implementarse en la PWA**, pero con diferencias importantes:
-- En la web se usa el evento del navegador `devicemotion` (`window.addEventListener('devicemotion', ...)` leyendo `event.accelerationIncludingGravity`), sin instalar librerías externas.
+- En la web se usa el evento `deviceorientation` / `devicemotion` del navegador, sin instalar librerías externas.
 - **Limitaciones web:** exige obligatoriamente **HTTPS**; en **iOS Safari** el acceso está bloqueado por defecto y requiere solicitar permiso explícito con `DeviceMotionEvent.requestPermission()` disparado desde un toque del usuario; además, las computadoras de escritorio no tienen acelerómetro. En React Native con `expo-sensors` el comportamiento es uniforme en Android e iOS dentro de Expo Go sin pedir un gesto previo de permiso.
 
 > **Captura / video del sensor funcionando en dispositivo real:**
 > `<!-- Insertar captura o GIF/video aquí -->`
+
+---
+
+## 3. Problemas reales encontrados y cómo se resolvieron
+
+| Problema / Bug detectado en pruebas | Causa raíz | Solución aplicada |
+| --- | --- | --- |
+| `Unsupported FormDataPart implementation` al subir la foto a Cloudinary | En **Expo SDK 58 / React Native 0.88**, el `fetch()` global rechaza objetos planos `{ uri, type, name }` dentro de `FormData`. | En `src/services/cloudinary.ts`, reemplazamos `fetch()` por `XMLHttpRequest` (`postMultipartFormData`), que usa el `NetworkingModule` nativo de React Native y soporta `{ uri, type, name }` con timeout y manejo de errores de red. |
+| Al agitar (*shake*) se abría el menú de configuración de Expo Go | Expo Go reserva el gesto de agitar para abrir su Developer Menu nativo, pisando el atajo de nuestra app. | En `src/hooks/useMotionToNewExpense.ts`, adaptamos `Accelerometer` para detectar **inclinación lateral / posición horizontal** (`\|x\| >= 0.78` sostenido `350 ms`, con histéresis `\|x\| <= 0.45` y *cooldown* de `1800 ms`). |
+| Pantalla roja de LogBox en emuladores sin cámara (`Failed to resolve activity`) y aviso de error fijo | En emuladores como LDPlayer no existe una app de cámara que atienda el Intent, y `console.error()` en el `catch` disparaba el LogBox rojo; además el mensaje de error no se podía descartar. | Eliminamos el `console.error()` en `src/hooks/useReceiptPicker.ts`, detectamos `Failed to resolve activity` para mostrar un mensaje claro, y agregamos botón **Cerrar** (`clearError`) + limpieza automática al editar o guardar sin foto. |
+| `The action 'GO_BACK' was not handled by any navigator` | Llamar a `navigation.goBack()` sin verificar si existía una pantalla previa en la pila. | En `NewExpenseModal.tsx` y `ExpenseDetailScreen.tsx` verificamos `navigation.canGoBack()` antes de hacer `goBack()` (con fallback a `MainTabs`). |
+| Preferencia de **Modo oscuro** guardada pero sin efecto visual | El switch persistía en `AsyncStorage` / `localStorage`, pero las pantallas mantenían colores claros fijos. | Conectamos `darkModeEnabled` en toda la app React Native (`NavigationContainer` theme, `StatusBar`, `TabNavigator` y pantallas) y en la PWA (`data-theme="dark"` con variables CSS). |

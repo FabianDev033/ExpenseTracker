@@ -18,6 +18,35 @@ function getCloudinaryErrorMessage(payload: unknown) {
   return typeof error?.message === 'string' ? error.message : undefined;
 }
 
+function postMultipartFormData(
+  url: string,
+  formData: FormData,
+): Promise<{ status: number; ok: boolean; bodyText: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.timeout = 30000;
+
+    xhr.onload = () => {
+      resolve({
+        status: xhr.status,
+        ok: xhr.status >= 200 && xhr.status < 300,
+        bodyText: typeof xhr.responseText === 'string' ? xhr.responseText : '',
+      });
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('No se pudo conectar con Cloudinary. Revisá tu conexión a internet.'));
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error('La subida tardó demasiado. Revisá tu conexión e intentá nuevamente.'));
+    };
+
+    xhr.send(formData);
+  });
+}
+
 export async function uploadReceipt(image: ReceiptImage): Promise<string> {
   const cloudName = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
@@ -37,14 +66,16 @@ export async function uploadReceipt(image: ReceiptImage): Promise<string> {
   );
   formData.append('upload_preset', uploadPreset);
 
-  const response = await fetch(
+  // En Expo SDK 58 / RN 0.88 el fetch global rechaza objetos { uri, type, name } en FormData
+  // ("Unsupported FormDataPart implementation"). XMLHttpRequest usa NetworkingModule nativo y sí lo soporta.
+  const response = await postMultipartFormData(
     `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
-    { method: 'POST', body: formData },
+    formData,
   );
 
   let payload: CloudinaryUploadResponse | null = null;
   try {
-    payload = (await response.json()) as CloudinaryUploadResponse;
+    payload = JSON.parse(response.bodyText) as CloudinaryUploadResponse;
   } catch {
     // Keep the HTTP status as the useful error when Cloudinary returns no JSON.
   }

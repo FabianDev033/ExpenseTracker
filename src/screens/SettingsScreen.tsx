@@ -11,32 +11,66 @@ const SettingsScreen = () => {
         setDarkModeEnabled,
     } = useSettings();
 
+    const isDark = settings.darkModeEnabled;
+
     if (!isLoaded) {
         return (
-            <View className="flex-1 items-center justify-center bg-white">
+            <View
+                className={`flex-1 items-center justify-center ${
+                    isDark ? 'bg-slate-900' : 'bg-white'
+                }`}
+            >
                 <ActivityIndicator size="large" />
             </View>
         );
     }
 
     return (
-        <View className="flex-1 gap-6 bg-white px-6 pt-8">
-            <Text className="font-lato-bold text-2xl text-primary">
+        <View
+            className={`flex-1 gap-6 px-6 pt-8 ${
+                isDark ? 'bg-slate-900' : 'bg-white'
+            }`}
+        >
+            <Text
+                className={`font-lato-bold text-2xl ${
+                    isDark ? 'text-indigo-400' : 'text-primary'
+                }`}
+            >
                 Ajustes
             </Text>
 
-            <View className="gap-4 rounded-2xl border border-gray-100 bg-gray-50 p-5">
-                <Text className="font-lato-bold text-lg text-gray-800">
+            <View
+                className={`gap-4 rounded-2xl border p-5 ${
+                    isDark
+                        ? 'border-slate-700 bg-slate-800'
+                        : 'border-gray-100 bg-gray-50'
+                }`}
+            >
+                <Text
+                    className={`font-lato-bold text-lg ${
+                        isDark ? 'text-slate-100' : 'text-gray-800'
+                    }`}
+                >
                     Preferencias
                 </Text>
 
                 <View className="flex-row items-center justify-between gap-4">
                     <View className="flex-1">
-                        <Text className="text-base font-medium text-gray-800">
+                        <Text
+                            className={`text-base font-medium ${
+                                isDark ? 'text-slate-100' : 'text-gray-800'
+                            }`}
+                        >
                             Notificaciones
                         </Text>
-                        <Text className="text-sm text-gray-500">
-                            Recordar esta preferencia en el dispositivo.
+                        <Text
+                            className={`text-sm ${
+                                isDark ? 'text-slate-400' : 'text-gray-500'
+                            }`}
+                        >
+                            {settings.notificationsEnabled
+                                ? 'Activadas · preferencia guardada en este dispositivo.'
+                                : 'Desactivadas · recordaremos esta preferencia.'}
                         </Text>
                     </View>
                     <Switch
@@ -48,11 +82,21 @@ const SettingsScreen = () => {
 
                 <View className="flex-row items-center justify-between gap-4">
                     <View className="flex-1">
-                        <Text className="text-base font-medium text-gray-800">
+                        <Text
+                            className={`text-base font-medium ${
+                                isDark ? 'text-slate-100' : 'text-gray-800'
+                            }`}
+                        >
                             Modo oscuro
                         </Text>
-                        <Text className="text-sm text-gray-500">
-                            Recordar esta preferencia en el dispositivo.
+                        <Text
+                            className={`text-sm ${
+                                isDark ? 'text-slate-400' : 'text-gray-500'
+                            }`}
+                        >
+                            {isDark
+                                ? 'Tema oscuro activado en la app.'
+                                : 'Tema claro activado en la app.'}
                         </Text>
                     </View>
                     <Switch
@@ -63,9 +107,13 @@ const SettingsScreen = () => {
                 </View>
             </View>
 
-            <Text className="text-sm text-gray-500">
-                Estas opciones guardan tu preferencia localmente. Su efecto en la
-                app se puede conectar más adelante.
+            <Text
+                className={`text-sm ${
+                    isDark ? 'text-slate-400' : 'text-gray-500'
+                }`}
+            >
+                Estas opciones se guardan en el almacenamiento local del dispositivo
+                (AsyncStorage) y se conservan al cerrar y volver a abrir la app.
             </Text>
         </View>
     );
