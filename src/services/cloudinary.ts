@@ -61,3 +61,12 @@ export async function uploadReceipt(image: ReceiptImage): Promise<string> {
 
   return payload.secure_url;
 }
+
+export function getReceiptThumbnail(url: string, width: number): string {
+  const uploadSegment = '/image/upload/';
+  if (!url.includes(uploadSegment)) {
+    return url;
+  }
+
+  return url.replace(uploadSegment, `${uploadSegment}w_${width},q_auto/`);
+}

@@ -27,6 +27,10 @@ function mapExpenseDoc(snapshotDoc: QueryDocumentSnapshot<DocumentData>): Expens
     name: typeof data.name === 'string' ? data.name : '',
     amount: typeof data.amount === 'number' && Number.isFinite(data.amount) ? data.amount : 0,
     category: typeof data.category === 'string' ? data.category : '',
+    receiptUrl:
+      typeof data.receiptUrl === 'string' && data.receiptUrl.length > 0
+        ? data.receiptUrl
+        : null,
   };
 }
 
@@ -53,6 +57,7 @@ export function createExpense(input: NewExpenseInput) {
     name: input.name,
     amount: input.amount,
     category: input.category,
+    receiptUrl: input.receiptUrl ?? null,
     createdAt: serverTimestamp(),
   });
 }

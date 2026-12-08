@@ -48,6 +48,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
       name: expense.name,
       amount: expense.amount,
       category: expense.category,
+      receiptUrl: expense.receiptUrl ?? null,
     }).catch((error) => {
       console.error('No se pudo guardar el gasto en Firestore:', error);
     });
