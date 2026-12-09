@@ -11,21 +11,17 @@ import {
 } from 'react-native';
 
 import { useExpense } from '../features/expenses/ExpenseProvider';
-import { useSettings } from '../features/settings/SettingsProvider';
 import { getReceiptThumbnail } from '../services/cloudinary';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 type ExpenseDetailScreenProps = {
   route: { params?: { expenseId?: string } };
   navigation: { goBack: () => void; canGoBack?: () => boolean };
 };
 
-export default function ExpenseDetailScreen({
-  route,
-  navigation,
-}: ExpenseDetailScreenProps) {
+export default function ExpenseDetailScreen({ route, navigation }: ExpenseDetailScreenProps) {
   const { expenses, deleteExpense } = useExpense();
-  const { settings } = useSettings();
-  const isDark = settings.darkModeEnabled;
+  const themeColors = useThemeColors();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const expense = expenses.find((item) => item.id === route.params?.expenseId);
@@ -67,11 +63,11 @@ export default function ExpenseDetailScreen({
 
   if (!expense) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 px-6">
-        <Text className="mb-2 text-center font-lato-bold text-xl text-slate-900">
+      <View className="flex-1 items-center justify-center bg-background-muted px-6">
+        <Text className="mb-2 text-center font-lato-bold text-xl text-text-strong">
           Gasto no disponible
         </Text>
-        <Text className="mb-6 text-center font-lato text-base text-slate-500">
+        <Text className="mb-6 text-center font-lato text-base text-text-secondary">
           Puede que se haya eliminado desde otro dispositivo.
         </Text>
         <Pressable
@@ -79,7 +75,7 @@ export default function ExpenseDetailScreen({
           onPress={safeGoBack}
           className="min-h-12 items-center justify-center rounded-xl bg-primary px-5 py-3"
         >
-          <Text className="font-lato-bold text-base text-white">Volver a gastos</Text>
+          <Text className="font-lato-bold text-base text-on-primary">Volver a gastos</Text>
         </Pressable>
       </View>
     );
@@ -91,48 +87,23 @@ export default function ExpenseDetailScreen({
     maximumFractionDigits: 0,
   }).format(expense.amount);
 
-  const detailReceiptUrl = expense.receiptUrl
-    ? getReceiptThumbnail(expense.receiptUrl, 800)
-    : null;
+  const detailReceiptUrl = expense.receiptUrl ? getReceiptThumbnail(expense.receiptUrl, 800) : null;
 
   return (
-    <ScrollView
-      className={`flex-1 ${isDark ? 'bg-slate-900' : 'bg-gray-50'}`}
-      contentContainerClassName="px-5 pt-6 pb-10"
-    >
-      <View
-        className={`rounded-2xl border p-5 shadow-sm ${
-          isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-100 bg-white'
-        }`}
-      >
-        <Text className={`mb-2 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          Descripción
-        </Text>
-        <Text className={`mb-5 font-lato-bold text-2xl ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-          {expense.name}
-        </Text>
+    <ScrollView className="flex-1 bg-background-muted" contentContainerClassName="px-5 pt-6 pb-10">
+      <View className="rounded-2xl border border-border-muted bg-surface p-5 shadow-sm">
+        <Text className="mb-2 font-lato text-sm text-text-secondary">Descripción</Text>
+        <Text className="mb-5 font-lato-bold text-2xl text-text-strong">{expense.name}</Text>
 
-        <Text className={`mb-2 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          Categoría
-        </Text>
-        <Text className={`mb-5 font-lato-bold text-base ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
-          {expense.category}
-        </Text>
+        <Text className="mb-2 font-lato text-sm text-text-secondary">Categoría</Text>
+        <Text className="mb-5 font-lato-bold text-base text-text-strong">{expense.category}</Text>
 
-        <Text className={`mb-2 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          Importe
-        </Text>
-        <Text className="font-lato-bold text-2xl text-rose-500">{formattedAmount}</Text>
+        <Text className="mb-2 font-lato text-sm text-text-secondary">Importe</Text>
+        <Text className="font-lato-bold text-2xl text-expense">{formattedAmount}</Text>
       </View>
 
-      <View
-        className={`mt-5 rounded-2xl border p-5 shadow-sm ${
-          isDark ? 'border-slate-700 bg-slate-800' : 'border-gray-100 bg-white'
-        }`}
-      >
-        <Text className={`mb-3 font-lato text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          Comprobante
-        </Text>
+      <View className="mt-5 rounded-2xl border border-border-muted bg-surface p-5 shadow-sm">
+        <Text className="mb-3 font-lato text-sm text-text-secondary">Comprobante</Text>
         {detailReceiptUrl ? (
           <Pressable
             accessibilityRole="button"
@@ -142,7 +113,7 @@ export default function ExpenseDetailScreen({
           >
             <Image
               source={{ uri: detailReceiptUrl }}
-              className="h-64 w-full rounded-xl bg-gray-100"
+              className="h-64 w-full rounded-xl bg-surface-muted"
               resizeMode="cover"
             />
             <Text className="mt-2 text-center font-lato text-xs text-primary">
@@ -150,7 +121,7 @@ export default function ExpenseDetailScreen({
             </Text>
           </Pressable>
         ) : (
-          <Text className="font-lato text-sm text-slate-400">
+          <Text className="font-lato text-sm text-text-muted">
             Este gasto no tiene comprobante adjunto.
           </Text>
         )}
@@ -161,10 +132,10 @@ export default function ExpenseDetailScreen({
         accessibilityState={{ disabled: isDeleting }}
         disabled={isDeleting}
         onPress={confirmDelete}
-        className="mt-6 min-h-12 flex-row items-center justify-center rounded-xl border border-red-200 bg-white px-5 py-3 active:opacity-80"
+        className="mt-6 min-h-12 flex-row items-center justify-center rounded-xl border border-danger-border bg-surface px-5 py-3 active:opacity-80"
       >
-        {isDeleting ? <ActivityIndicator color="#DC2626" /> : null}
-        <Text className="ml-2 font-lato-bold text-base text-red-600">
+        {isDeleting ? <ActivityIndicator color={themeColors.danger} /> : null}
+        <Text className="ml-2 font-lato-bold text-base text-danger">
           {isDeleting ? 'Eliminando…' : 'Eliminar gasto'}
         </Text>
       </Pressable>
@@ -176,7 +147,7 @@ export default function ExpenseDetailScreen({
           animationType="fade"
           onRequestClose={() => setIsReceiptModalOpen(false)}
         >
-          <View className="flex-1 bg-black/95 px-4 py-12 justify-between">
+          <View className="flex-1 justify-between bg-black/95 px-4 py-12">
             <Pressable
               accessibilityRole="button"
               onPress={() => setIsReceiptModalOpen(false)}
@@ -186,7 +157,7 @@ export default function ExpenseDetailScreen({
             </Pressable>
             <Image
               source={{ uri: expense.receiptUrl }}
-              className="w-full flex-1 my-4"
+              className="my-4 w-full flex-1"
               resizeMode="contain"
             />
           </View>
