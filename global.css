@@ -4,10 +4,111 @@
 
 @layer base {
   :root {
-    --color-primary: 79 70 229; /* #4F46E5 */
-    --color-secondary: 15 118 110; /* #0F766E */
-    --color-danger: 220 38 38; /* #DC2626 */
-    --color-white: 248 250 252; /* #F8FAFC */
-    --color-black: 15 23 42; /* #0F172A */
+    /* Values are RGB channels so Tailwind opacity utilities keep working. */
+    --color-background: 255 255 255;
+    --color-background-muted: 249 250 251;
+    --color-surface: 255 255 255;
+    --color-surface-muted: 249 250 251;
+    --color-text: 31 41 55;
+    --color-text-strong: 15 23 42;
+    --color-text-secondary: 107 114 128;
+    --color-text-muted: 156 163 175;
+    --color-border: 229 231 235;
+    --color-border-muted: 243 244 246;
+    --color-border-input: 209 213 219;
+    --color-primary: 79 70 229;
+    --color-primary-strong: 79 70 229;
+    --color-primary-soft: 238 242 255;
+    --color-primary-border: 224 231 255;
+    --color-secondary: 15 118 110;
+    --color-danger: 220 38 38;
+    --color-danger-text: 185 28 28;
+    --color-danger-soft: 254 242 242;
+    --color-danger-border: 254 202 202;
+    --color-expense: 244 63 94;
+    --color-on-primary: 255 255 255;
+    --color-placeholder: 156 163 175;
+  }
+
+  /* NativeWind's color-scheme media query follows the app's selected scheme. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background: 15 23 42;
+      --color-background-muted: 15 23 42;
+      --color-surface: 30 41 59;
+      --color-surface-muted: 30 41 59;
+      --color-text: 241 245 249;
+      --color-text-strong: 241 245 249;
+      --color-text-secondary: 148 163 184;
+      --color-text-muted: 148 163 184;
+      --color-border: 51 65 85;
+      --color-border-muted: 51 65 85;
+      --color-border-input: 51 65 85;
+      --color-primary: 129 140 248;
+      --color-primary-strong: 165 180 252;
+      --color-primary-soft: 30 41 59;
+      --color-primary-border: 55 48 163;
+      --color-secondary: 15 118 110;
+      --color-danger: 220 38 38;
+      --color-danger-text: 185 28 28;
+      --color-danger-soft: 254 242 242;
+      --color-danger-border: 254 202 202;
+      --color-expense: 244 63 94;
+      --color-on-primary: 15 23 42;
+      --color-placeholder: 148 163 184;
+    }
+  }
+
+  /* The saved manual choice also needs to override the OS theme on web. */
+  :root.light {
+    --color-background: 255 255 255;
+    --color-background-muted: 249 250 251;
+    --color-surface: 255 255 255;
+    --color-surface-muted: 249 250 251;
+    --color-text: 31 41 55;
+    --color-text-strong: 15 23 42;
+    --color-text-secondary: 107 114 128;
+    --color-text-muted: 156 163 175;
+    --color-border: 229 231 235;
+    --color-border-muted: 243 244 246;
+    --color-border-input: 209 213 219;
+    --color-primary: 79 70 229;
+    --color-primary-strong: 79 70 229;
+    --color-primary-soft: 238 242 255;
+    --color-primary-border: 224 231 255;
+    --color-secondary: 15 118 110;
+    --color-danger: 220 38 38;
+    --color-danger-text: 185 28 28;
+    --color-danger-soft: 254 242 242;
+    --color-danger-border: 254 202 202;
+    --color-expense: 244 63 94;
+    --color-on-primary: 255 255 255;
+    --color-placeholder: 156 163 175;
+  }
+
+  :root.dark {
+    --color-background: 15 23 42;
+    --color-background-muted: 15 23 42;
+    --color-surface: 30 41 59;
+    --color-surface-muted: 30 41 59;
+    --color-text: 241 245 249;
+    --color-text-strong: 241 245 249;
+    --color-text-secondary: 148 163 184;
+    --color-text-muted: 148 163 184;
+    --color-border: 51 65 85;
+    --color-border-muted: 51 65 85;
+    --color-border-input: 51 65 85;
+    --color-primary: 129 140 248;
+    --color-primary-strong: 165 180 252;
+    --color-primary-soft: 30 41 59;
+    --color-primary-border: 55 48 163;
+    --color-secondary: 15 118 110;
+    --color-danger: 220 38 38;
+    --color-danger-text: 185 28 28;
+    --color-danger-soft: 254 242 242;
+    --color-danger-border: 254 202 202;
+    --color-expense: 244 63 94;
+    --color-on-primary: 15 23 42;
+    --color-placeholder: 148 163 184;
   }
 }

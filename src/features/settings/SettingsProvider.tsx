@@ -1,11 +1,7 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+import { useColorScheme } from 'nativewind';
 
 import { STORAGE_KEYS } from '../../storage/storageKeys';
 
@@ -35,6 +31,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const { setColorScheme } = useColorScheme();
   const [state, setState] = useState<SettingsState>({
     settings: DEFAULT_SETTINGS,
     isLoaded: false,
@@ -93,10 +90,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
     const saveSettings = async () => {
       try {
-        await AsyncStorage.setItem(
-          STORAGE_KEYS.settings,
-          JSON.stringify(state.settings),
-        );
+        await AsyncStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
       } catch (error) {
         console.error('No se pudieron guardar los ajustes:', error);
       }
@@ -104,6 +98,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
     void saveSettings();
   }, [state.settings, state.isLoaded, state.canPersist]);
+
+  useEffect(() => {
+    if (!state.isLoaded) return;
+
+    const colorScheme = state.settings.darkModeEnabled ? 'dark' : 'light';
+    // Wait until the tree has committed before Appearance emits a scheme change.
+    const timeout = setTimeout(() => {
+      setColorScheme(colorScheme);
+
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.documentElement.classList.toggle('light', colorScheme === 'light');
+      }
+    }, 0);
+
+    return () => clearTimeout(timeout);
+  }, [state.isLoaded, state.settings.darkModeEnabled, setColorScheme]);
 
   const setNotificationsEnabled = (enabled: boolean) => {
     setState((currentState) => ({
