@@ -4,3 +4,4 @@ dist/
 *.local
 !pnpm-lock.yaml
 .vercel
+.env*
