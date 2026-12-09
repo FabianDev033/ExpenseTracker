@@ -6,7 +6,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import RootStack from './src/navigation/RootStack';
-import { darkNavigationTheme, navigationTheme } from './src/theme/navigationTheme';
+import { createNavigationTheme } from './src/theme/navigationTheme';
+import { useThemeColors } from './src/hooks/useThemeColors';
 import { ExpensesProvider } from './src/features/expenses/ExpenseProvider';
 import { SettingsProvider, useSettings } from './src/features/settings/SettingsProvider';
 
@@ -15,11 +16,21 @@ SplashScreen.preventAutoHideAsync();
 function AppNavigation() {
   const { settings } = useSettings();
   const isDark = settings.darkModeEnabled;
+  const colors = useThemeColors();
 
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <NavigationContainer theme={isDark ? darkNavigationTheme : navigationTheme}>
+      <NavigationContainer
+        theme={createNavigationTheme(isDark, {
+          primary: colors.primary,
+          background: colors.background,
+          surface: colors.surface,
+          text: colors.textStrong,
+          border: colors.border,
+          secondary: colors.secondary,
+        })}
+      >
         <RootStack />
       </NavigationContainer>
     </>
