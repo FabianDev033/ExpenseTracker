@@ -26,7 +26,13 @@ El acceso a la cámara está encapsulado en el custom hook `src/hooks/useReceipt
    - Si el sistema ya no permite volver a preguntar (`canAskAgain === false`), se ofrece un botón directo a **`Linking.openSettings()`** para habilitar el permiso manualmente en los ajustes del teléfono.
    - Si ocurre un error al conectar la cámara, se muestra un aviso descartable (botón **Cerrar**) que además se limpia automáticamente al continuar cargando el gasto.
 
-> **Capturas de permisos y degradación elegante (completar con capturas del dispositivo real):**
+**Formulario de Nuevo gasto con las opciones de comprobante y validación:**
+
+| Formulario vacío | Validación de campos | Comprobante cargado y optimizado |
+| --- | --- | --- |
+| <img src="./docs-sprint4/nuevo-gasto-claro.png" width="220" alt="Nuevo gasto" /> | <img src="./docs-sprint4/nuevo-gasto-validacion.png" width="220" alt="Validación" /> | <img src="./docs-sprint4/nuevo-gasto-comprobante-claro.png" width="220" alt="Comprobante optimizado" /> |
+
+> **Pendiente (requiere teléfono real):** el Pre-Permission Dialog, el diálogo nativo de permisos y el fallback al rechazar el permiso usan `Alert` y la cámara nativa, por lo que no se pueden capturar desde la versión web.
 > - Pre-Permission Dialog: `<!-- Insertar captura aquí -->`
 > - Diálogo nativo del sistema: `<!-- Insertar captura aquí -->`
 > - Fallback al rechazar permiso (galería / Abrir Ajustes): `<!-- Insertar captura aquí -->`
@@ -38,6 +44,7 @@ Las fotos tomadas por teléfonos modernos suelen superar los 4 MB. Antes de prev
 
 | Foto de prueba | Resolución | Peso original | Peso optimizado | Reducción |
 | --- | --- | --- | --- | --- |
+| Ticket de prueba (`docs-sprint4/ticket-prueba.jpg`) | `3024 × 4032 px` → `1200 × 1600 px` | `666.5 KB` | `42.6 KB` | `≈ 93.6 %` |
 | Ticket real (completar con dato visto en pantalla) | `____ × ____ px` | `____ MB` | `____ KB` | `____ %` |
 
 ### Subida a Cloudinary y relación con Firestore
@@ -57,8 +64,17 @@ Por ese motivo:
 - Si el gasto **tiene comprobante**, al tocar **Guardar** se muestra `"Subiendo comprobante…"` y se deshabilita el botón para evitar envíos duplicados mientras se espera (`await`) a `uploadReceipt()`.
 - Si no hay conexión o la subida falla, la app captura el error (`catch`), reactiva el formulario para no quedar colgada y muestra una alerta con tres opciones claras: **Reintentar**, **Guardar sin foto** (guarda el gasto en Firestore con `receiptUrl: null`) o **Cancelar**.
 
-> **Video / GIF del flujo completo (foto → gasto guardado → detalle):**
-> `<!-- Insertar enlace o GIF aquí -->`
+**Carga de comprobante y optimización local** (completar el formulario → elegir imagen → previsualización con peso original vs optimizado) · [ver MP4](./docs-sprint4/demo-receipt.mp4):
+
+<img src="./docs-sprint4/demo-receipt.gif" width="260" alt="Demo carga de comprobante" />
+
+**Comprobantes en Cloudinary: miniaturas `w_200` en el listado, `w_800` en el detalle y pantalla completa** · [ver MP4](./docs-sprint4/demo-nav.mp4):
+
+<img src="./docs-sprint4/demo-nav.gif" width="260" alt="Demo listado, detalle y pantalla completa" />
+
+| Listado con miniaturas | Detalle (`w_800,q_auto`) | Pantalla completa |
+| --- | --- | --- |
+| <img src="./docs-sprint4/gastos-claro.png" width="220" alt="Listado" /> | <img src="./docs-sprint4/detalle-claro.png" width="220" alt="Detalle" /> | <img src="./docs-sprint4/detalle-pantalla-completa.png" width="220" alt="Pantalla completa" /> |
 
 ---
 
@@ -97,7 +113,11 @@ El mismo caso de uso **sí podría implementarse en la PWA**, pero con diferenci
 - En la web se usa el evento `deviceorientation` / `devicemotion` del navegador, sin instalar librerías externas.
 - **Limitaciones web:** exige obligatoriamente **HTTPS**; en **iOS Safari** el acceso está bloqueado por defecto y requiere solicitar permiso explícito con `DeviceMotionEvent.requestPermission()` disparado desde un toque del usuario; además, las computadoras de escritorio no tienen acelerómetro. En React Native con `expo-sensors` el comportamiento es uniforme en Android e iOS dentro de Expo Go sin pedir un gesto previo de permiso.
 
-> **Captura / video del sensor funcionando en dispositivo real:**
+**Degradación elegante sin acelerómetro** (`isAvailableAsync()` en un entorno sin sensor):
+
+<img src="./docs-sprint4/inicio-claro.png" width="220" alt="Sensor no disponible" />
+
+> **Pendiente (requiere teléfono real):** grabar la pantalla del teléfono inclinándolo de costado para abrir `NuevoGasto`.
 > `<!-- Insertar captura o GIF/video aquí -->`
 
 ---
@@ -111,3 +131,24 @@ El mismo caso de uso **sí podría implementarse en la PWA**, pero con diferenci
 | Pantalla roja de LogBox en emuladores sin cámara (`Failed to resolve activity`) y aviso de error fijo | En emuladores como LDPlayer no existe una app de cámara que atienda el Intent, y `console.error()` en el `catch` disparaba el LogBox rojo; además el mensaje de error no se podía descartar. | Eliminamos el `console.error()` en `src/hooks/useReceiptPicker.ts`, detectamos `Failed to resolve activity` para mostrar un mensaje claro, y agregamos botón **Cerrar** (`clearError`) + limpieza automática al editar o guardar sin foto. |
 | `The action 'GO_BACK' was not handled by any navigator` | Llamar a `navigation.goBack()` sin verificar si existía una pantalla previa en la pila. | En `NewExpenseModal.tsx` y `ExpenseDetailScreen.tsx` verificamos `navigation.canGoBack()` antes de hacer `goBack()` (con fallback a `MainTabs`). |
 | Preferencia de **Modo oscuro** guardada pero sin efecto visual | El switch persistía en `AsyncStorage` / `localStorage`, pero las pantallas mantenían colores claros fijos. | Conectamos `darkModeEnabled` en toda la app React Native (`NavigationContainer` theme, `StatusBar`, `TabNavigator` y pantallas) y en la PWA (`data-theme="dark"` con variables CSS). |
+
+---
+
+## 4. Modo oscuro aplicado en toda la app
+
+El switch **Modo oscuro** de Configuración ahora cambia los colores de toda la app usando tokens de color semánticos · [ver MP4](./docs-sprint4/demo-dark.mp4):
+
+<img src="./docs-sprint4/demo-dark.gif" width="260" alt="Demo modo oscuro" />
+
+| Inicio | Gastos | Detalle | Nuevo gasto | Configuración |
+| --- | --- | --- | --- | --- |
+| <img src="./docs-sprint4/inicio-oscuro.png" width="170" alt="Inicio oscuro" /> | <img src="./docs-sprint4/gastos-oscuro.png" width="170" alt="Gastos oscuro" /> | <img src="./docs-sprint4/detalle-oscuro.png" width="170" alt="Detalle oscuro" /> | <img src="./docs-sprint4/nuevo-gasto-comprobante-oscuro.png" width="170" alt="Nuevo gasto oscuro" /> | <img src="./docs-sprint4/configuracion-oscuro.png" width="170" alt="Configuración oscuro" /> |
+
+---
+
+## 5. Cómo se generaron las evidencias
+
+- Las capturas y GIFs se tomaron de la app corriendo con `expo start --web` en un viewport de teléfono (393 × 851), conectada al **Firestore y Cloudinary reales** del proyecto (los gastos y comprobantes que se ven son los cargados durante el sprint).
+- La imagen `ticket-prueba.jpg` es un ticket de prueba generado para demostrar la optimización; no se subió a Cloudinary ni se guardó ningún gasto nuevo.
+- La cámara nativa, los diálogos de permiso (`Alert`) y el acelerómetro solo funcionan en el teléfono, por eso esas evidencias quedan marcadas como pendientes.
+- Todo el material está en [`docs-sprint4/`](./docs-sprint4).
