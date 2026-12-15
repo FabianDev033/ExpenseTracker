@@ -71,6 +71,10 @@ Versión web desarrollada con React + Vite en [`expense-tracker-pwa/`](./expense
 
 Documentación completa, pruebas y tabla de bugs resueltos en **[DISPOSITIVOS.md](./DISPOSITIVOS.md)**.
 
+| Comprobante optimizado | Cloudinary: listado → detalle | Modo oscuro |
+| --- | --- | --- |
+| <img src="./docs-sprint4/demo-receipt.gif" width="220" alt="Demo comprobante" /> | <img src="./docs-sprint4/demo-nav.gif" width="220" alt="Demo Cloudinary" /> | <img src="./docs-sprint4/demo-dark.gif" width="220" alt="Demo modo oscuro" /> |
+
 - **Cámara y permisos (`src/hooks/useReceiptPicker.ts` + `src/services/receiptImage.ts`):**
   - Captura delegada al sistema con `expo-image-picker` (cámara y galería), permiso **just-in-time**, **Pre-Permission Dialog** propio y **degradación elegante** (galería, guardar sin foto y `Linking.openSettings()` si `canAskAgain === false`).
   - Optimización local con `expo-image-manipulator` (máximo `1200 px` de ancho sin agrandar imágenes chicas, JPEG `0.6`) mostrando peso original vs optimizado.
